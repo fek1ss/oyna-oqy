@@ -1,6 +1,6 @@
 // Общие элементы экранов для родителя: каркас, кнопки, поля, ошибки.
 import { motion } from 'framer-motion'
-import { useId, useState, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 import { fmt, useT, type Dict } from '../../i18n'
 import { AuthError } from '../../services/auth'
 import { IconBack } from '../Icons'
@@ -160,10 +160,17 @@ export function FormError({ children }: { children?: ReactNode }) {
   )
 }
 
-export function Heading({ children, sub }: { children: ReactNode; sub?: ReactNode }) {
+/** Заголовок экрана. focus — перевести на него фокус при появлении (смена шага формы). */
+export function Heading({ children, sub, focus }: { children: ReactNode; sub?: ReactNode; focus?: boolean }) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (focus) ref.current?.focus()
+  }, [focus])
   return (
     <div className="flex flex-col gap-2">
-      <h1 className="text-3xl font-black text-slate-800 leading-tight">{children}</h1>
+      <h1 ref={ref} tabIndex={focus ? -1 : undefined} className="text-3xl font-black text-slate-800 leading-tight outline-none">
+        {children}
+      </h1>
       {sub && <p className="text-lg text-slate-600">{sub}</p>}
     </div>
   )

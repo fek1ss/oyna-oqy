@@ -14,6 +14,7 @@ const MemoryPage = lazy(() => import('./pages/MemoryPage'))
 const LanguagePage = lazy(() => import('./pages/auth/LanguagePage'))
 const OnboardingPage = lazy(() => import('./pages/auth/OnboardingPage'))
 const WelcomePage = lazy(() => import('./pages/auth/WelcomePage'))
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'))
 
 export function App() {
   return (
@@ -30,6 +31,7 @@ export function App() {
             <Route path="/language" element={<LanguagePage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
             <Route path="/welcome" element={<WelcomePage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

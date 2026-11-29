@@ -2,8 +2,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { hasVoice } from '../audio/audio'
+import { useT } from '../i18n'
+import { auth } from '../services/auth'
+import { useApp } from '../store/app'
 import { useSettings, type Lang } from '../store/settings'
 import { useUi } from '../store/ui'
+import { formatPhone, fromE164 } from './auth/phone'
 import { FlagKZ, FlagRU, IconClose, IconGear, IconMute, IconSpeaker } from './Icons'
 
 const HOLD_MS = 3000
@@ -67,6 +71,16 @@ export function SettingsPanel() {
   const close = () => useUi.getState().setSettingsOpen(false)
   const { lang, sound, setLang, setSound } = useSettings()
   const [voices, setVoices] = useState<Record<Lang, boolean> | null>(null)
+  const t = useT()
+  const user = useApp((s) => s.currentUser)
+  const child = useApp((s) => s.child)
+
+  // Защита маршрутов сама отправит на приветствие после выхода.
+  const logout = async () => {
+    close()
+    await auth.signOut()
+    useApp.getState().setSession(null)
+  }
 
   useEffect(() => {
     if (!isOpen) return
@@ -84,7 +98,7 @@ export function SettingsPanel() {
           onClick={close}
         >
           <motion.div
-            className="relative w-full max-w-md rounded-[2rem] bg-white p-6 pt-20 shadow-2xl flex flex-col gap-4"
+            className="relative w-full max-w-md max-h-full overflow-y-auto rounded-[2rem] bg-white p-6 pt-20 shadow-2xl flex flex-col gap-4"
             initial={{ scale: 0.9, y: 20 }}
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.9, y: 20 }}
@@ -130,6 +144,27 @@ export function SettingsPanel() {
               {sound ? <IconSpeaker className="w-10 h-10" /> : <IconMute className="w-10 h-10" />}
               <span className="text-lg font-semibold">{sound ? 'Дыбыс / Звук: ON' : 'Дыбыс / Звук: OFF'}</span>
             </button>
+
+            {user && (
+              <div className="flex flex-col gap-3 border-t-2 border-slate-100 pt-4">
+                <p className="text-sm text-slate-500 text-center">
+                  {t.settings.account}: {user.phone ? formatPhone(fromE164(user.phone)) : user.email}
+                  {child && (
+                    <>
+                      <br />
+                      {t.settings.child}: {child.name}, {t.register.ages[child.age]}
+                    </>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="min-h-16 rounded-3xl border-4 border-red-200 bg-red-50 text-red-700 text-lg font-semibold"
+                >
+                  {t.settings.logout}
+                </button>
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

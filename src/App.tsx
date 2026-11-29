@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { SettingsPanel } from './components/Settings'
 import { Home } from './pages/Home'
+import { GuestOnly, RequireAuth, useAuthSync } from './routes/guards'
 
 // Игры грузятся отдельными чанками — главная открывается быстрее.
 const CardsCategories = lazy(() => import('./pages/CardsCategories'))
@@ -19,22 +20,34 @@ const LoginPage = lazy(() => import('./pages/auth/LoginPage'))
 const StubPage = lazy(() => import('./pages/auth/StubPage'))
 
 export function App() {
+  useAuthSync()
   return (
     // reducedMotion="user": при prefers-reduced-motion анимации трансформаций отключаются.
     <MotionConfig reducedMotion="user">
       <BrowserRouter>
         <Suspense fallback={<div className="screen" />}>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/cards" element={<CardsCategories />} />
-            <Route path="/cards/:id" element={<CardsCategory />} />
-            <Route path="/yurt" element={<YurtPage />} />
-            <Route path="/memory" element={<MemoryPage />} />
-            <Route path="/language" element={<LanguagePage />} />
-            <Route path="/onboarding" element={<OnboardingPage />} />
-            <Route path="/welcome" element={<WelcomePage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            <Route path="/login" element={<LoginPage />} />
+            {/* Вход выполнен и данные ребёнка заполнены */}
+            <Route element={<RequireAuth />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/cards" element={<CardsCategories />} />
+              <Route path="/cards/:id" element={<CardsCategory />} />
+              <Route path="/yurt" element={<YurtPage />} />
+              <Route path="/memory" element={<MemoryPage />} />
+            </Route>
+
+            {/* Только для гостя */}
+            <Route element={<GuestOnly />}>
+              <Route path="/language" element={<LanguagePage />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
+              <Route path="/welcome" element={<WelcomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+            </Route>
+            <Route element={<GuestOnly allowIncomplete />}>
+              <Route path="/register" element={<RegisterPage />} />
+            </Route>
+
+            {/* Доступны всем */}
             <Route path="/privacy" element={<StubPage kind="privacy" />} />
             <Route path="/forgot" element={<StubPage kind="forgot" />} />
             <Route path="*" element={<Navigate to="/" replace />} />

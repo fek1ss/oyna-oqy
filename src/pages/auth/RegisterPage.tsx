@@ -284,7 +284,7 @@ function CodeStep({
 
   return (
     <AuthLayout onBack={onBack} top={top}>
-      <Heading sub={fmt(t.register.codeSent, { phone: formatPhone(phone) })}>{t.register.codeTitle}</Heading>
+      <Heading sub={fmt(t.register.codeSent, { phone: formatPhone(phone).replace(/ /g, ' ').replace(/-/g, '‑') })}>{t.register.codeTitle}</Heading>
       {isMockDev && <p className="rounded-2xl bg-amber-50 border-2 border-dashed border-amber-300 p-3 text-amber-800">{t.register.devHint}</p>}
       <form
         noValidate
@@ -501,7 +501,7 @@ function ChildStep({ top, onDone }: Top & { onDone: () => void }) {
                   onChange={() => setAge(a)}
                   className="peer sr-only"
                 />
-                <span className="grid place-items-center min-h-16 rounded-2xl border-2 border-slate-200 bg-white text-lg font-bold text-slate-700 cursor-pointer transition-colors peer-checked:border-amber-400 peer-checked:bg-amber-100 peer-checked:text-amber-900 peer-focus-visible:outline-3 peer-focus-visible:outline-sky-600 peer-focus-visible:outline-offset-2">
+                <span className="grid place-items-center min-h-16 rounded-2xl border-2 border-slate-200 bg-white text-lg font-bold text-slate-700 cursor-pointer transition-colors peer-checked:border-amber-500 peer-checked:bg-amber-400 peer-checked:text-amber-950 peer-checked:shadow-[0_4px_0_#d4881a] peer-focus-visible:outline-3 peer-focus-visible:outline-sky-600 peer-focus-visible:outline-offset-2">
                   {t.register.ages[a]}
                 </span>
               </label>

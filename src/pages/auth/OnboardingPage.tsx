@@ -50,7 +50,7 @@ export default function OnboardingPage() {
       <section
         aria-roledescription="carousel"
         aria-label={t.onboarding.label}
-        className="flex-1 flex flex-col gap-6 overflow-x-clip"
+        className="flex-1 flex flex-col gap-2 overflow-x-clip"
         onKeyDown={onKeyDown}
       >
         <div aria-live="polite" className="relative flex-1">
@@ -70,10 +70,10 @@ export default function OnboardingPage() {
               dragConstraints={{ left: 0, right: 0 }}
               dragElastic={0.5}
               onDragEnd={onDragEnd}
-              className="flex flex-col items-center text-center gap-5 cursor-grab active:cursor-grabbing"
+              className="flex flex-col items-center text-center gap-3 cursor-grab active:cursor-grabbing"
             >
-              <Ill className="w-full max-w-[18rem] h-auto pointer-events-none" />
-              <h1 className="text-3xl font-black text-slate-800 leading-tight">{slide.title}</h1>
+              <Ill className="w-full max-w-[18rem] h-auto max-h-[30dvh] pointer-events-none" />
+              <h1 className="text-2xl sm:text-3xl font-black text-slate-800 leading-tight">{slide.title}</h1>
               <p className="text-lg text-slate-600 max-w-sm">{slide.text}</p>
             </motion.div>
           </AnimatePresence>

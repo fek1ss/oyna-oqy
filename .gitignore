@@ -2,3 +2,8 @@ node_modules
 dist
 dev-dist
 *.local
+
+# env (реальные ключи не коммитим)
+.env
+.env.*
+!.env.example

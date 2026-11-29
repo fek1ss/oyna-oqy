@@ -15,9 +15,19 @@ window.addEventListener('pointerdown', unlock, true)
 window.addEventListener('keydown', unlock, true)
 
 // Без контекстного меню на долгом нажатии и без жестового зума (iOS Safari).
-window.addEventListener('contextmenu', (e) => e.preventDefault())
+// В полях ввода меню оставляем: родителю нужно вставить код из SMS или пароль.
+const isField = (t: EventTarget | null) => t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement
+window.addEventListener('contextmenu', (e) => {
+  if (!isField(e.target)) e.preventDefault()
+})
 document.addEventListener('gesturestart', (e) => e.preventDefault())
-document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false })
+document.addEventListener(
+  'dblclick',
+  (e) => {
+    if (!isField(e.target)) e.preventDefault()
+  },
+  { passive: false },
+)
 
 // Офлайн-режим: сервис-воркер обновляется сам.
 registerSW({ immediate: true })

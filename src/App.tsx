@@ -10,6 +10,11 @@ const CardsCategory = lazy(() => import('./pages/CardsCategory'))
 const YurtPage = lazy(() => import('./pages/YurtPage'))
 const MemoryPage = lazy(() => import('./pages/MemoryPage'))
 
+// Экраны для родителя: запуск, вход, регистрация.
+const LanguagePage = lazy(() => import('./pages/auth/LanguagePage'))
+const OnboardingPage = lazy(() => import('./pages/auth/OnboardingPage'))
+const WelcomePage = lazy(() => import('./pages/auth/WelcomePage'))
+
 export function App() {
   return (
     // reducedMotion="user": при prefers-reduced-motion анимации трансформаций отключаются.
@@ -22,6 +27,9 @@ export function App() {
             <Route path="/cards/:id" element={<CardsCategory />} />
             <Route path="/yurt" element={<YurtPage />} />
             <Route path="/memory" element={<MemoryPage />} />
+            <Route path="/language" element={<LanguagePage />} />
+            <Route path="/onboarding" element={<OnboardingPage />} />
+            <Route path="/welcome" element={<WelcomePage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

@@ -46,6 +46,22 @@ button {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Экраны для родителя (вход, регистрация): прокрутка, выделение и вставка текста в полях. */
+.auth-screen {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.auth-screen :focus-visible {
+  outline: 3px solid #0284c7;
+  outline-offset: 3px;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 @keyframes pulse-glow {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }

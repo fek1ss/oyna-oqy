@@ -44,6 +44,7 @@ src/
 public/assets/img/          картинки (SVG/PNG/WebP)
 public/assets/audio/kk|ru/  озвучка
 scripts/gen-placeholders.mjs  генератор SVG-заглушек
+scripts/generate-audio.mjs    генератор озвучки через Azure TTS (npm run gen:audio)
 ```
 
 ## Как работает озвучка
@@ -109,6 +110,37 @@ scripts/gen-placeholders.mjs  генератор SVG-заглушек
 ### Фразы (приветствие, похвала, инструкции)
 
 Фразы лежат в `phrases` в `content.json`, аудио к ним ищется по путям `public/assets/audio/{kk,ru}/phrase-<id>.mp3`.
+
+### Генерация озвучки (Azure TTS)
+
+`npm run gen:audio` озвучивает всё из `content.json` (фразы, категории, предметы) через Azure Text-to-Speech
+и кладёт MP3 ровно по путям из `audio.kk` внутри `public/`
+(например, `/assets/audio/kk/phrase-greeting.mp3` → `public/assets/audio/kk/phrase-greeting.mp3`).
+Голос `kk-KZ-AigulNeural`, формат MP3 24 кГц 48 кбит/с моно.
+Для предметов рядом создаётся медленная версия `<id>.slow.mp3` (темп −30%).
+
+1. Создайте ресурс **Speech** в Azure Portal (бесплатного уровня F0 хватает) и возьмите ключ и регион.
+2. Скопируйте `.env.example` в `.env.local` и заполните:
+
+   ```
+   AZURE_SPEECH_KEY=ваш_ключ
+   AZURE_SPEECH_REGION=westeurope
+   ```
+
+   `.env.local` в `.gitignore`, не коммитьте его.
+3. Запустите:
+
+```bash
+npm run gen:audio -- --only greeting   # сначала один файл для проверки (id фразы, категории или предмета)
+npm run gen:audio                      # всё казахское, уже существующие файлы пропускаются
+npm run gen:audio -- --force           # перезаписать существующие
+npm run gen:audio -- --ru              # дополнительно русская озвучка (ru-RU-SvetlanaNeural, пути audio.ru)
+```
+
+Флаги можно сочетать: `npm run gen:audio -- --ru --force --only shanyrak`.
+В конце скрипт выводит списки созданных, пропущенных и ошибочных файлов. Если были ошибки, код выхода 1.
+Готовые файлы стоит прослушать: ударения и редкие слова синтезатор иногда читает неверно.
+Такой файл можно заменить записью живого голоса с тем же именем.
 
 ### Заглушки
 

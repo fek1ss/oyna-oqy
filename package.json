@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "gen:img": "node scripts/gen-placeholders.mjs",
+    "gen:audio": "node scripts/generate-audio.mjs",
     "gen:icons": "pwa-assets-generator --preset minimal-2023 public/icon.svg"
   },
   "dependencies": {

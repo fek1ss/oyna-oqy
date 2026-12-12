@@ -1,6 +1,15 @@
 // Короткие звуковые эффекты синтезируются через WebAudio — файлы не нужны.
 import { useSettings } from '../store/settings'
 
+// iPhone: режим «playback» — звук слышен и при включённом беззвучном режиме.
+// Ставим при загрузке модуля, то есть до создания любого AudioContext (и нашего, и Howler).
+try {
+  const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+  if (session) session.type = 'playback'
+} catch {
+  /* не поддерживается */
+}
+
 let ctx: AudioContext | null = null
 
 export function getAudioContext(): AudioContext | null {

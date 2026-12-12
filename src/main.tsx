@@ -2,17 +2,16 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './App'
-import { unlockAudio } from './audio/audio'
+import { unlockAudio, wakeAudio } from './audio/audio'
 import './index.css'
 
-// Первое касание разблокирует звук (политика автозапуска браузеров).
-const unlock = () => {
-  unlockAudio()
-  window.removeEventListener('pointerdown', unlock, true)
-  window.removeEventListener('keydown', unlock, true)
+// Звук разрешают только настоящие жесты: для касания это отпускание пальца, а не pointerdown.
+// Слушатели не снимаем: после сворачивания приложения звук засыпает, и его снова будит жест.
+for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+  window.addEventListener(type, unlockAudio, { capture: true, passive: true })
 }
-window.addEventListener('pointerdown', unlock, true)
-window.addEventListener('keydown', unlock, true)
+document.addEventListener('visibilitychange', wakeAudio)
+window.addEventListener('pageshow', wakeAudio)
 
 // Без контекстного меню на долгом нажатии и без жестового зума (iOS Safari).
 // В полях ввода меню оставляем: родителю нужно вставить код из SMS или пароль.

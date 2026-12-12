@@ -9,6 +9,8 @@ import { getAudioContext } from './sfx'
 // Короче этого — не слово, а пустая запись. Такой файл не запоминаем: при следующем нажатии загрузим его заново.
 const MIN_AUDIO_SEC = 0.25
 
+const WAKE_WAIT_MS = 1500
+
 const howls = new Map<string, Howl>()
 const failed = new Set<string>()
 let currentHowl: Howl | null = null
@@ -152,6 +154,8 @@ export async function speak(what: Speakable | Speakable[]): Promise<void> {
   try {
     // Chrome иногда «теряет» фразу сразу после cancel() — даём ему вдохнуть.
     await new Promise((r) => setTimeout(r, 60))
+    // Звук уснул (приложение сворачивали): ждём пробуждения, иначе начало слова пропадёт.
+    if (!isAwake()) await Promise.race([wake(), new Promise((r) => setTimeout(r, WAKE_WAIT_MS))])
     for (const s of list) {
       if (my !== token) return
       const h = await loadHowl(s.audio?.[lang])
@@ -166,18 +170,39 @@ export async function speak(what: Speakable | Speakable[]): Promise<void> {
   }
 }
 
-/** Вызывается на первое касание: снимает браузерную блокировку автозвука. */
-export function unlockAudio() {
-  if (useUi.getState().unlocked) return
-  try {
-    void getAudioContext()?.resume()
-  } catch {
-    /* ignore */
+// ---------- Разблокировка и пробуждение звука ----------
+
+const contexts = () => [getAudioContext(), Howler.ctx as AudioContext | null].filter((c) => !!c)
+const isAwake = () => contexts().every((c) => c.state === 'running')
+
+/** Разбудить уснувшие контексты. Промис может ждать следующего жеста — так решает браузер. */
+async function wake(): Promise<void> {
+  await Promise.all(contexts().map((c) => (c.state === 'running' ? null : c.resume().catch(() => {}))))
+}
+
+let howlerReady = false
+
+/** Подготовка, которая на iOS обязана случиться синхронно внутри жеста. */
+function prime() {
+  if (!howlerReady) {
+    howlerReady = true
+    // Howler создаёт (а на 48 кГц ещё и пересоздаёт) свой контекст при первом Howl.
+    // Пустой Howl заставляет его сделать это сейчас, а не позже, когда жест уже закончился.
+    try {
+      new Howl({ src: ['data:audio/wav;base64,'], preload: false })
+    } catch {
+      /* ignore */
+    }
   }
-  try {
-    void (Howler.ctx as AudioContext | undefined)?.resume()
-  } catch {
-    /* ignore */
+  for (const c of contexts()) {
+    try {
+      const src = c.createBufferSource()
+      src.buffer = c.createBuffer(1, 1, 22050)
+      src.connect(c.destination)
+      src.start()
+    } catch {
+      /* ignore */
+    }
   }
   try {
     // iOS: первый вызов синтеза должен случиться внутри жеста пользователя.
@@ -189,10 +214,31 @@ export function unlockAudio() {
   } catch {
     /* ignore */
   }
-  useUi.getState().setUnlocked(true)
-  const p = pending
-  pending = null
-  if (p) void speak(p)
+}
+
+/**
+ * Вызывается на каждый жест (касание отпущено, клик, клавиша).
+ * Первый раз снимает блокировку автозвука, потом будит звук, если он уснул.
+ * Разблокированным считаем звук, только когда контексты действительно заработали.
+ */
+export function unlockAudio() {
+  if (useUi.getState().unlocked) {
+    if (!isAwake()) void wake()
+    return
+  }
+  prime()
+  void wake().then(() => {
+    if (useUi.getState().unlocked || !isAwake()) return
+    useUi.getState().setUnlocked(true)
+    const p = pending
+    pending = null
+    if (p) void speak(p)
+  })
+}
+
+/** Приложение снова на экране: пробуем разбудить звук сразу, а если браузер не даст — поможет следующий жест. */
+export function wakeAudio() {
+  if (useUi.getState().unlocked && document.visibilityState === 'visible' && !isAwake()) void wake()
 }
 
 // При выключении звука — сразу замолкаем.

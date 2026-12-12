@@ -23,6 +23,7 @@ export interface Category extends Speakable {
 
 export type PhraseId =
   | 'greeting' | 'cardsMenu' | 'find' | 'yurtIntro' | 'yurtDone'
+  | 'yurtLevels' | 'yurtInsideIntro'
   | 'memoryChooseSet' | 'memoryChooseLevel' | 'memoryIntro' | 'memoryDone'
   | 'praise1' | 'praise2' | 'praise3' | 'mixed'
 

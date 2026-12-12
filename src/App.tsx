@@ -8,6 +8,7 @@ import { GuestOnly, RequireAuth, useAuthSync } from './routes/guards'
 // Игры грузятся отдельными чанками — главная открывается быстрее.
 const CardsCategories = lazy(() => import('./pages/CardsCategories'))
 const CardsCategory = lazy(() => import('./pages/CardsCategory'))
+const YurtLevels = lazy(() => import('./pages/YurtLevels'))
 const YurtPage = lazy(() => import('./pages/YurtPage'))
 const MemoryPage = lazy(() => import('./pages/MemoryPage'))
 
@@ -32,7 +33,9 @@ export function App() {
               <Route path="/" element={<Home />} />
               <Route path="/cards" element={<CardsCategories />} />
               <Route path="/cards/:id" element={<CardsCategory />} />
-              <Route path="/yurt" element={<YurtPage />} />
+              <Route path="/yurt" element={<YurtLevels />} />
+              <Route path="/yurt/1" element={<YurtPage key="1" level={1} />} />
+              <Route path="/yurt/2" element={<YurtPage key="2" level={2} />} />
               <Route path="/memory" element={<MemoryPage />} />
             </Route>
 

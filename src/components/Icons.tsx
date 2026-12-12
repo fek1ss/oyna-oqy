@@ -85,6 +85,30 @@ export const IconMemory = (p: P) => (
   </svg>
 )
 
+/** Войлок юрты: open — каркас виден сквозь войлок, иначе войлок сплошной. */
+export const IconFelt = ({ open, ...p }: P & { open: boolean }) => (
+  <svg viewBox="0 0 120 120" aria-hidden {...p}>
+    <path
+      d="M14 98 V62 Q60 14 106 62 V98 Z"
+      fill={open ? '#FFFFFF' : '#F4ECDC'}
+      stroke="#7A4A17"
+      strokeWidth="6"
+      strokeLinejoin="round"
+      strokeDasharray={open ? '12 8' : undefined}
+    />
+    {open ? (
+      <path
+        d="M20 64 L44 96 M44 64 L20 96 M48 64 L72 96 M72 64 L48 96 M76 64 L100 96 M100 64 L76 96 M34 54 L54 38 M60 56 V38 M86 54 L66 38"
+        stroke="#C07E35"
+        strokeWidth="5"
+        strokeLinecap="round"
+      />
+    ) : (
+      <path d="M17 68 H103" stroke="#D9483B" strokeWidth="8" />
+    )}
+  </svg>
+)
+
 /** Флаги — только для взрослых в настройках. */
 export const FlagKZ = (p: P) => (
   <svg viewBox="0 0 60 40" aria-hidden {...p}>

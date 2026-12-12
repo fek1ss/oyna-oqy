@@ -1,10 +1,10 @@
 // Части юрты в общей системе координат сцены 400×320.
 import { useId, type ReactElement } from 'react'
 
-export type PartId = 'kerege' | 'uyq' | 'shanyrak' | 'tuyrlyq'
+export type PartId = 'kerege' | 'uyq' | 'shanyrak' | 'kiiz' | 'esik'
 
 /** Порядок сборки. */
-export const ORDER: PartId[] = ['kerege', 'uyq', 'shanyrak', 'tuyrlyq']
+export const ORDER: PartId[] = ['kerege', 'uyq', 'shanyrak', 'kiiz', 'esik']
 
 export const VIEWBOX = '0 0 400 320'
 
@@ -14,7 +14,7 @@ const FELT = '#F4ECDC'
 const RED = '#D9483B'
 const GOLD = '#F5C242'
 
-interface Box {
+export interface Box {
   x: number
   y: number
   w: number
@@ -31,6 +31,8 @@ export interface PartDef {
   Slot: (p: { className?: string; highlight?: boolean }) => ReactElement
   /** Сама часть. */
   Shape: () => ReactElement
+  /** Невидимая сплошная зона нажатия: палец не проваливается между планками. */
+  Touch: () => ReactElement
 }
 
 const WALL_X = [66, 334]
@@ -63,8 +65,6 @@ function Kerege() {
         stroke={WOOD_D}
         strokeWidth="6"
       />
-      {/* дверной проём */}
-      <rect x="180" y="226" width="40" height={GROUND - 226} fill="#E9C38E" stroke={WOOD_D} strokeWidth="5" />
     </g>
   )
 }
@@ -104,7 +104,7 @@ function Shanyrak() {
 
 const FELT_PATH = `M${WALL_X[0]} ${GROUND} V${WALL_TOP} Q120 132 ${RING.cx - RING.rx + 2} ${RING.cy + 4} H${RING.cx + RING.rx - 2} Q280 132 ${WALL_X[1]} ${WALL_TOP} V${GROUND} Z`
 
-function Tuyrlyq() {
+function Kiiz() {
   return (
     <g>
       <path d={FELT_PATH} fill={FELT} stroke="#A8957A" strokeWidth="5" strokeLinejoin="round" />
@@ -117,14 +117,25 @@ function Tuyrlyq() {
       <path d={`M${WALL_X[0]} ${WALL_TOP + 8} H${WALL_X[1]}`} stroke={RED} strokeWidth="12" />
       <path d={`M${WALL_X[0]} ${WALL_TOP + 8} H${WALL_X[1]}`} stroke={GOLD} strokeWidth="3" strokeDasharray="10 8" />
       <path d={`M${WALL_X[0]} ${GROUND - 12} H${WALL_X[1]}`} stroke="#2F6DB5" strokeWidth="10" />
-      {/* дверь */}
-      <rect x="180" y="226" width="40" height={GROUND - 226} rx="3" fill={RED} stroke={WOOD_D} strokeWidth="5" />
-      <path d="M200 240 L212 256 L200 272 L188 256 Z" fill={GOLD} />
     </g>
   )
 }
 
-const slotStyle = (hl?: boolean) =>
+const DOOR = { x: 176, y: 222, width: 48, height: GROUND - 222 }
+
+function Esik() {
+  return (
+    <g>
+      <rect {...DOOR} rx="3" fill={RED} stroke={WOOD_D} strokeWidth="5" />
+      <path d="M200 238 L213 257 L200 276 L187 257 Z" fill={GOLD} />
+    </g>
+  )
+}
+
+export const touch = { fill: 'transparent', pointerEvents: 'all' } as const
+const UYQ_PATH = `M${WALL_X[0]} ${WALL_TOP} Q120 132 ${RING.cx - RING.rx} ${RING.cy + 4} H${RING.cx + RING.rx} Q280 132 ${WALL_X[1]} ${WALL_TOP} Z`
+
+export const slotStyle = (hl?: boolean) =>
   hl
     ? { fill: '#FFE38A', fillOpacity: 0.55, stroke: '#FFB300', strokeWidth: 7, strokeDasharray: '16 8' }
     : { fill: '#ffffff', fillOpacity: 0.5, stroke: '#B9A88A', strokeWidth: 4, strokeDasharray: '12 10' }
@@ -135,6 +146,7 @@ export const PARTS: Record<PartId, PartDef> = {
     hit: { x: 66, y: 198, w: 268, h: 94 },
     trayBox: '58 190 284 110',
     Shape: Kerege,
+    Touch: () => <rect x={WALL_X[0]} y={WALL_TOP} width={WALL_X[1] - WALL_X[0]} height={GROUND - WALL_TOP} {...touch} />,
     Slot: ({ className, highlight }) => (
       <rect className={className} x={WALL_X[0]} y={WALL_TOP} width={WALL_X[1] - WALL_X[0]} height={GROUND - WALL_TOP} rx="6" {...slotStyle(highlight)} />
     ),
@@ -144,6 +156,7 @@ export const PARTS: Record<PartId, PartDef> = {
     hit: { x: 70, y: 96, w: 260, h: 104 },
     trayBox: '58 84 284 128',
     Shape: Uyq,
+    Touch: () => <path d={UYQ_PATH} {...touch} />,
     Slot: ({ className, highlight }) => (
       <path className={className} d={`M${WALL_X[0]} ${WALL_TOP} L${RING.cx - RING.rx} ${RING.cy + 4} H${RING.cx + RING.rx} L${WALL_X[1]} ${WALL_TOP} Z`} {...slotStyle(highlight)} />
     ),
@@ -153,20 +166,30 @@ export const PARTS: Record<PartId, PartDef> = {
     hit: { x: 150, y: 62, w: 100, h: 56 },
     trayBox: '152 52 96 64',
     Shape: Shanyrak,
+    Touch: () => <ellipse cx={RING.cx} cy={RING.cy - 6} rx={RING.rx + 10} ry={RING.ry + 16} {...touch} />,
     Slot: ({ className, highlight }) => (
       <ellipse className={className} cx={RING.cx} cy={RING.cy} rx={RING.rx + 4} ry={RING.ry + 6} {...slotStyle(highlight)} />
     ),
   },
-  tuyrlyq: {
-    id: 'tuyrlyq',
+  kiiz: {
+    id: 'kiiz',
     hit: { x: 66, y: 96, w: 268, h: 196 },
     trayBox: '56 84 288 216',
-    Shape: Tuyrlyq,
+    Shape: Kiiz,
+    Touch: () => <path d={FELT_PATH} {...touch} />,
     Slot: ({ className, highlight }) => <path className={className} d={FELT_PATH} {...slotStyle(highlight)} fillOpacity={highlight ? 0.35 : 0.2} />,
+  },
+  esik: {
+    id: 'esik',
+    hit: { x: DOOR.x, y: DOOR.y, w: DOOR.width, h: DOOR.height },
+    trayBox: '164 214 72 86',
+    Shape: Esik,
+    Touch: () => <rect {...DOOR} {...touch} />,
+    Slot: ({ className, highlight }) => <rect className={className} {...DOOR} rx="3" {...slotStyle(highlight)} />,
   },
 }
 
-/** Порядок отрисовки на сцене: войлок поверх каркаса, шаңырақ — сверху. */
-export const DRAW_ORDER: PartId[] = ['kerege', 'uyq', 'tuyrlyq', 'shanyrak']
+/** Порядок отрисовки на сцене: войлок поверх каркаса, есік и шаңырақ — поверх войлока. */
+export const DRAW_ORDER: PartId[] = ['kerege', 'uyq', 'kiiz', 'esik', 'shanyrak']
 
 export const GROUND_Y = GROUND

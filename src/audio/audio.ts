@@ -6,6 +6,9 @@ import { useSettings, type Lang } from '../store/settings'
 import { useUi } from '../store/ui'
 import { getAudioContext } from './sfx'
 
+// Короче этого — не слово, а пустая запись. Такой файл не запоминаем: при следующем нажатии загрузим его заново.
+const MIN_AUDIO_SEC = 0.25
+
 const howls = new Map<string, Howl>()
 const failed = new Set<string>()
 let currentHowl: Howl | null = null
@@ -25,8 +28,9 @@ function loadHowl(src: string | undefined): Promise<Howl | null> {
     const finish = (ok: boolean) => {
       if (done) return
       done = true
-      if (!ok) {
-        failed.add(src)
+      const blank = ok && h.duration() < MIN_AUDIO_SEC
+      if (!ok || blank) {
+        if (!blank) failed.add(src)
         howls.delete(src)
         try {
           h.unload()
@@ -34,7 +38,7 @@ function loadHowl(src: string | undefined): Promise<Howl | null> {
           /* ignore */
         }
       }
-      resolve(ok ? h : null)
+      resolve(ok && !blank ? h : null)
     }
     h.once('load', () => finish(true))
     h.once('loaderror', () => finish(false))

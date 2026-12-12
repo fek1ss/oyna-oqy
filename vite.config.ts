@@ -35,7 +35,8 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/assets/audio/'),
-            handler: 'CacheFirst',
+            // Из кэша сразу, а новая версия файла подтягивается в фоне: иначе заменённая запись никогда не обновится.
+            handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'audio',
               expiration: { maxEntries: 400 },

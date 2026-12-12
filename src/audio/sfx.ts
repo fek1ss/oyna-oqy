@@ -15,18 +15,24 @@ export function getAudioContext(): AudioContext | null {
   return ctx
 }
 
-function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', gain = 0.18) {
+/**
+ * Мягкий тон: только синусоида, плавное начало и долгое затухание до нуля (без щелчков на краях).
+ * Ниже ~300 Гц не опускаемся: динамики телефонов такие звуки почти не передают.
+ */
+function tone(freq: number, start: number, dur: number, gain: number) {
   const c = getAudioContext()
   if (!c || !useSettings.getState().sound) return
   try {
     const t = c.currentTime + start
+    const attack = Math.min(0.03, dur / 4)
     const osc = c.createOscillator()
     const g = c.createGain()
-    osc.type = type
+    osc.type = 'sine'
     osc.frequency.setValueAtTime(freq, t)
-    g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(gain, t + 0.02)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(gain, t + attack)
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur)
+    g.gain.linearRampToValueAtTime(0, t + dur + 0.02)
     osc.connect(g).connect(c.destination)
     osc.start(t)
     osc.stop(t + dur + 0.05)
@@ -37,25 +43,28 @@ function tone(freq: number, start: number, dur: number, type: OscillatorType = '
 
 export const sfx = {
   /** Нажатие на кнопку. */
-  pop: () => tone(660, 0, 0.09, 'triangle', 0.12),
+  pop: () => tone(494, 0, 0.16, 0.1),
   /** Переворот карточки. */
   flip: () => {
-    tone(420, 0, 0.07, 'triangle', 0.1)
-    tone(560, 0.05, 0.07, 'triangle', 0.08)
+    tone(370, 0, 0.14, 0.07)
+    tone(466, 0.07, 0.16, 0.07)
   },
   /** Верно. */
   success: () => {
-    tone(659, 0, 0.14)
-    tone(784, 0.1, 0.14)
-    tone(1047, 0.2, 0.25)
+    tone(523, 0, 0.25, 0.1)
+    tone(659, 0.12, 0.25, 0.1)
+    tone(784, 0.24, 0.4, 0.1)
   },
   /** Мягкий звук «не то» — без негатива. */
-  soft: () => tone(300, 0, 0.18, 'sine', 0.1),
-  /** Праздник. */
-  fanfare: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.22, 'triangle', 0.15)),
+  soft: () => {
+    tone(294, 0, 0.28, 0.08)
+    tone(587, 0, 0.2, 0.02) // тихая октава, чтобы было слышно на телефоне
+  },
+  /** Праздник: поверх него звучит голос, поэтому тихо. */
+  fanfare: () => [392, 494, 587, 784, 587, 784].forEach((f, i) => tone(f, i * 0.15, 0.4, 0.08)),
   /** Часть юрты встала на место. */
   snap: () => {
-    tone(220, 0, 0.08, 'square', 0.06)
-    tone(880, 0.06, 0.18)
+    tone(330, 0, 0.16, 0.08)
+    tone(523, 0.08, 0.28, 0.1)
   },
 }

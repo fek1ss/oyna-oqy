@@ -50,6 +50,26 @@
         "ru": "Молодец! Юрта готова!"
       }
     },
+    "yurtLevels": {
+      "audio": {
+        "kk": "/assets/audio/kk/phrase-yurtLevels.mp3",
+        "ru": "/assets/audio/ru/phrase-yurtLevels.mp3"
+      },
+      "label": {
+        "kk": "Деңгейді таңда!",
+        "ru": "Выбери уровень!"
+      }
+    },
+    "yurtInsideIntro": {
+      "audio": {
+        "kk": "/assets/audio/kk/phrase-yurtInsideIntro.mp3",
+        "ru": "/assets/audio/ru/phrase-yurtInsideIntro.mp3"
+      },
+      "label": {
+        "kk": "Киіз үйдің ішін жинайық!",
+        "ru": "Давай обустроим юрту внутри!"
+      }
+    },
     "memoryChooseSet": {
       "audio": {
         "kk": "/assets/audio/kk/phrase-memoryChooseSet.mp3",

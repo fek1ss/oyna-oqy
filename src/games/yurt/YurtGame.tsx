@@ -1,25 +1,25 @@
-import { animate, motion, useMotionValue } from 'framer-motion'
-import { useEffect, useRef, useState, type MutableRefObject, type PointerEvent as RPointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { speak } from '../../audio/audio'
 import { sfx } from '../../audio/sfx'
 import { Celebration } from '../../components/Celebration'
-import { IconHome, IconReplay } from '../../components/Icons'
+import { IconFelt, IconHome, IconReplay } from '../../components/Icons'
 import { RoundButton } from '../../components/RoundButton'
 import { useFitGrid } from '../../components/useFitGrid'
-import { findItem, phrases, shuffle } from '../../data/content'
+import { findItem, phrases, shuffle, type Speakable } from '../../data/content'
 import { DRAW_ORDER, GROUND_Y, ORDER, PARTS, VIEWBOX, type PartId } from './parts'
+import { CELEBRATE_MS, PlacedPart, TrayPiece, useNamer, type YurtLevelProps } from './shared'
 
 const DROP_PAD = 36 // запас вокруг цели (в единицах сцены): малышам трудно попасть точно
-const MOVE_THRESHOLD = 14 // пикселей; меньше — это касание, а не перетаскивание
 
-const partVoice = (id: PartId) => findItem(id)
-
-interface Props {
-  replayRef: MutableRefObject<() => void>
+// Есік есть только в этой игре: в content.json он появился бы ещё в карточках и «Найди пару».
+const ESIK: Speakable = {
+  audio: { kk: '/assets/audio/kk/esik.mp3', ru: '/assets/audio/ru/esik.mp3' },
+  label: { kk: 'есік', ru: 'дверь' },
 }
+const partVoice = (id: PartId): Speakable | undefined => (id === 'esik' ? ESIK : findItem(id))
 
-export function YurtGame({ replayRef }: Props) {
+export function YurtGame({ replayRef, onName }: YurtLevelProps) {
   const nav = useNavigate()
   const svgRef = useRef<SVGSVGElement>(null)
   const [round, setRound] = useState(0)
@@ -27,26 +27,27 @@ export function YurtGame({ replayRef }: Props) {
   const [errors, setErrors] = useState(0) // ошибок на текущем шаге
   const [tray, setTray] = useState<PartId[]>(() => shuffle(ORDER))
   const [done, setDone] = useState(false)
+  const [celebrating, setCelebrating] = useState(false)
+  const [seeThrough, setSeeThrough] = useState(false) // войлок полупрозрачный
   const timers = useRef<number[]>([])
-  const { ref: trayRef, fit } = useFitGrid<HTMLDivElement>(4, 12, 170)
+  const namer = useNamer(onName)
+  const { ref: trayRef, fit } = useFitGrid<HTMLDivElement>(ORDER.length, 12, 170)
 
   const next = ORDER[step] as PartId | undefined
   const placed = new Set(ORDER.slice(0, step))
 
-  replayRef.current = () => void speak(phrases.yurtIntro)
+  replayRef.current = () => void speak(done ? phrases.yurtDone : phrases.yurtIntro)
   useEffect(() => {
     void speak(phrases.yurtIntro)
   }, [round])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
+  /** Назвать часть: голосом и надписью сверху. */
+  const sayName = (id: PartId) => namer.say(partVoice(id))
+
   /** Возвращает true, если часть встала на место. */
   const onDrop = (id: PartId, clientX: number, clientY: number, moved: boolean): boolean => {
-    if (!moved) {
-      // Просто коснулись — называем часть.
-      const v = partVoice(id)
-      if (v) void speak(v)
-      return false
-    }
+    if (!moved) return false // просто коснулись: название уже прозвучало при нажатии
     const svg = svgRef.current
     const ctm = svg?.getScreenCTM()
     if (!svg || !ctm || !next) return false
@@ -56,8 +57,6 @@ export function YurtGame({ replayRef }: Props) {
 
     if (id === next && inside) {
       sfx.snap()
-      const v = partVoice(id)
-      if (v) void speak(v)
       setErrors(0)
       const s = step + 1
       setStep(s)
@@ -65,9 +64,11 @@ export function YurtGame({ replayRef }: Props) {
         timers.current.push(
           window.setTimeout(() => {
             setDone(true)
+            setCelebrating(true)
             sfx.fanfare()
             void speak(phrases.yurtDone)
           }, 900),
+          window.setTimeout(() => setCelebrating(false), 900 + CELEBRATE_MS),
         )
       }
       return true
@@ -80,10 +81,14 @@ export function YurtGame({ replayRef }: Props) {
 
   const restart = () => {
     timers.current.forEach(clearTimeout)
+    timers.current = []
+    namer.clear()
     setStep(0)
     setErrors(0)
     setTray(shuffle(ORDER))
     setDone(false)
+    setCelebrating(false)
+    setSeeThrough(false)
     setRound((r) => r + 1)
   }
 
@@ -105,20 +110,16 @@ export function YurtGame({ replayRef }: Props) {
             })}
 
             {/* собранные части */}
-            {DRAW_ORDER.filter((id) => placed.has(id)).map((id) => {
-              const { Shape } = PARTS[id]
-              return (
-                <motion.g
-                  key={`${round}-${id}`}
-                  initial={{ opacity: 0, scale: 1.12 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 18 }}
-                  style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-                >
-                  <Shape />
-                </motion.g>
-              )
-            })}
+            {DRAW_ORDER.filter((id) => placed.has(id)).map((id) => (
+              <PlacedPart
+                key={`${round}-${id}`}
+                id={id}
+                Shape={PARTS[id].Shape}
+                Touch={PARTS[id].Touch}
+                ghost={id === 'kiiz' && seeThrough} // прозрачный войлок пропускает нажатия к кереге и уық
+                onTap={sayName}
+              />
+            ))}
 
             {/* подсветка следующего места — поверх всего */}
             {next &&
@@ -139,9 +140,24 @@ export function YurtGame({ replayRef }: Props) {
         {/* Лоток с частями */}
         <div
           ref={trayRef}
-          className="shrink-0 portrait:h-[26%] portrait:w-full landscape:w-[34%] landscape:h-full rounded-[2rem] bg-amber-100/70 p-2 box-border"
+          className="shrink-0 portrait:h-[30%] portrait:w-full landscape:w-[34%] landscape:h-full rounded-[2rem] bg-amber-100/70 p-2 box-border"
         >
-          {fit.size > 0 && (
+          {done && (
+            <div className="h-full flex portrait:flex-row landscape:flex-col items-center justify-center gap-6">
+              <RoundButton
+                label={seeThrough ? 'show felt' : 'see through felt'}
+                onClick={() => setSeeThrough((v) => !v)}
+                size={96}
+                color={seeThrough ? '#FFC93C' : '#FFFFFF'}
+              >
+                <IconFelt open={!seeThrough} className="w-16 h-16" />
+              </RoundButton>
+              <RoundButton label="again" onClick={restart} size={96} color="#6CBF4B" className="text-white">
+                <IconReplay className="w-12 h-12" />
+              </RoundButton>
+            </div>
+          )}
+          {!done && fit.size > 0 && (
             <div
               className="grid h-full content-center justify-center"
               style={{ gridTemplateColumns: `repeat(${fit.cols}, ${fit.size}px)`, gridAutoRows: fit.size, gap: 12 }}
@@ -150,7 +166,14 @@ export function YurtGame({ replayRef }: Props) {
                 placed.has(id) ? (
                   <div key={`${round}-${id}`} />
                 ) : (
-                  <TrayPiece key={`${round}-${id}`} id={id} onDrop={onDrop} />
+                  <TrayPiece
+                    key={`${round}-${id}`}
+                    id={id}
+                    Shape={PARTS[id].Shape}
+                    trayBox={PARTS[id].trayBox}
+                    onPick={sayName}
+                    onDrop={onDrop}
+                  />
                 ),
               )}
             </div>
@@ -158,7 +181,7 @@ export function YurtGame({ replayRef }: Props) {
         </div>
       </div>
 
-      {done && (
+      {celebrating && (
         <Celebration>
           <RoundButton label="again" onClick={restart} size={96} color="#6CBF4B" className="text-white">
             <IconReplay className="w-12 h-12" />
@@ -169,63 +192,5 @@ export function YurtGame({ replayRef }: Props) {
         </Celebration>
       )}
     </>
-  )
-}
-
-/** Часть в лотке. Перетаскивание на Pointer Events — одинаково мышью и пальцем. */
-function TrayPiece({
-  id,
-  onDrop,
-}: {
-  id: PartId
-  onDrop: (id: PartId, x: number, y: number, moved: boolean) => boolean
-}) {
-  const x = useMotionValue(0)
-  const y = useMotionValue(0)
-  const start = useRef<{ x: number; y: number; pid: number } | null>(null)
-  const [dragging, setDragging] = useState(false)
-  const { Shape, trayBox } = PARTS[id]
-
-  const down = (e: RPointerEvent<HTMLDivElement>) => {
-    if (start.current) return // второй палец игнорируем
-    e.currentTarget.setPointerCapture(e.pointerId)
-    start.current = { x: e.clientX - x.get(), y: e.clientY - y.get(), pid: e.pointerId }
-    setDragging(true)
-  }
-  const move = (e: RPointerEvent<HTMLDivElement>) => {
-    if (!start.current || e.pointerId !== start.current.pid) return
-    x.set(e.clientX - start.current.x)
-    y.set(e.clientY - start.current.y)
-  }
-  const up = (e: RPointerEvent<HTMLDivElement>, cancelled = false) => {
-    if (!start.current || e.pointerId !== start.current.pid) return
-    start.current = null
-    const moved = Math.hypot(x.get(), y.get()) > MOVE_THRESHOLD
-    const ok = !cancelled && onDrop(id, e.clientX, e.clientY, moved)
-    if (!ok) {
-      // мягко возвращаемся на место
-      void animate(x, 0, { type: 'spring', stiffness: 220, damping: 20 })
-      void animate(y, 0, { type: 'spring', stiffness: 220, damping: 20 })
-    }
-    setDragging(false)
-  }
-
-  return (
-    <motion.div
-      role="button"
-      aria-label={id}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={(e) => up(e)}
-      onPointerCancel={(e) => up(e, true)}
-      className="relative rounded-[1.5rem] bg-white shadow-[0_6px_0_rgba(0,0,0,0.12)] grid place-items-center p-2 touch-none cursor-grab"
-      style={{ x, y, zIndex: dragging ? 50 : 1 }}
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: dragging ? 1.12 : 1, opacity: 1 }}
-    >
-      <svg viewBox={trayBox} className="w-full h-full pointer-events-none" preserveAspectRatio="xMidYMid meet">
-        <Shape />
-      </svg>
-    </motion.div>
   )
 }
